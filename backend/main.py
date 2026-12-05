@@ -238,6 +238,379 @@ def evaluate_with_ai(task_description: str, profession: str, language: str):
     return None
 
 
+_RULE_PROFILES = [
+    {
+        "keywords": ("height", "drilling", "scaffolding", "ladder", "roof", "machan", "ऊंचाई", "मचान", "सीढ़ी"),
+        "risk_level": "CRITICAL",
+        "knowledge_reference": "IS 4912:1978 / OSHA 1926.501",
+        "escalation_required": True,
+        "en": {
+            "hazards": [
+                "Fall from height (> 2 meters)",
+                "Unsecured platform or scaffolding instability",
+                "Falling tools or materials onto workers below",
+            ],
+            "preventive_controls": [
+                "Wear a full-body safety harness anchored to a certified structural lifeline.",
+                "Verify the scaffolding tag is green and inspected within the last 24 hours.",
+                "Install guardrails, mid-rails, and toe boards before work commences.",
+                "Use tool lanyards and barricade the drop zone below.",
+            ],
+        },
+        "hi": {
+            "hazards": [
+                "ऊंचाई (2 मीटर से अधिक) से गिरने का गंभीर खतरा",
+                "असुरक्षित या ढीले मचान (scaffolding) के फिसलने या गिरने का जोखिम",
+                "नीचे काम कर रहे लोगों पर औजार या सामग्री गिरने का खतरा",
+            ],
+            "preventive_controls": [
+                "प्रमाणित लाइफलाइन से जुड़ा फुल-बॉडी सेफ्टी हार्नेस अनिवार्य रूप से पहनें।",
+                "काम शुरू करने से पहले जांच लें कि मचान पर ग्रीन इंस्पेक्शन टैग (24 घंटे के भीतर) लगा है।",
+                "मचान पर गार्डरेल, मिड-रेल और टो-बोर्ड लगवाएं।",
+                "औजारों को टूल-लैनयार्ड से बांधें और नीचे के क्षेत्र को बैरिकेड करें।",
+            ],
+        },
+        "hinglish": {
+            "hazards": [
+                "Unchai (2 meter se upar) se girne ka khatra",
+                "Loose ya bina check kiye scaffolding ke girne ka risk",
+                "Niche kaam kar rahe workers par tools ya saman girne ka khatra",
+            ],
+            "preventive_controls": [
+                "Certified lifeline se judaa full-body safety harness zaroor pehnein.",
+                "Kaam shuru karne se pehle check karein ki scaffolding par Green tag laga hai.",
+                "Guardrails, mid-rails aur toe-boards lagwayein.",
+                "Tools ko lanyard se baandhein aur niche ka area barricade karein.",
+            ],
+        },
+    },
+    {
+        "keywords": ("electrical", "wire", "power", "shock", "panel", "cable", "bijli", "बिजली", "करंट", "तार"),
+        "risk_level": "CRITICAL",
+        "knowledge_reference": "IS 5216 / OSHA 1926.416",
+        "escalation_required": True,
+        "en": {
+            "hazards": [
+                "Severe electrical shock or electrocution",
+                "Arc flash and thermal burns",
+                "Exposed live wire or wet-surface contact",
+            ],
+            "preventive_controls": [
+                "Isolate power supply and apply Lockout/Tagout (LOTO) before starting.",
+                "Verify zero voltage with a calibrated tester before touching conductors.",
+                "Use 1000V insulated tools, dielectric gloves, and rubber-soled boots.",
+                "Ensure ELCB/RCCB (30 mA) protection on all temporary site circuits.",
+            ],
+        },
+        "hi": {
+            "hazards": [
+                "खुली या लाइव बिजली की तार से जानलेवा करंट लगने का खतरा",
+                "आर्क फ्लैश (चिंगारी) और गंभीर रूप से जलने का जोखिम",
+                "गीली सतह या बिना इंसुलेशन के तार छूने से शॉक लगना",
+            ],
+            "preventive_controls": [
+                "काम शुरू करने से पहले मेन पावर सप्लाई बंद करें और लॉकआउट/टैगआउट (LOTO) लगाएं।",
+                "किसी भी तार को छूने से पहले कैलिब्रेटेड टेस्टर से वोल्टेज शून्य (0V) होने की पुष्टि करें।",
+                "1000V इंसुलेटेड टूल्स, डाइइलेक्ट्रिक रबर के दस्ताने और रबर-सोल सेफ्टी बूट पहनें।",
+                "सभी अस्थायी साइट सर्किट पर 30 mA ELCB/RCCB प्रोटेक्शन सुनिश्चित करें।",
+            ],
+        },
+        "hinglish": {
+            "hazards": [
+                "Khuli ya live bijli ki taar se severe electric shock ka khatra",
+                "Arc flash aur tez aag/jalne ka risk",
+                "Geeli jagah ya bina insulation taar chhune se current lagna",
+            ],
+            "preventive_controls": [
+                "Kaam shuru karne se pehle main power band karein aur Lockout/Tagout (LOTO) lagayein.",
+                "Taar chhune se pehle tester se zero voltage confirm karein.",
+                "1000V insulated tools, dielectric rubber gloves aur rubber-sole safety boots pehnein.",
+                "Sabhi temporary circuits par 30 mA ELCB/RCCB protection check karein.",
+            ],
+        },
+    },
+    {
+        "keywords": ("steel", "unloading", "loading", "crane", "rigging", "lifting", "rebar", "sariya", "सरिया", "स्टील", "heavy", "truck", "load"),
+        "risk_level": "HIGH",
+        "knowledge_reference": "IS 13367 / OSHA 1926.251 (Material Handling & Rigging)",
+        "escalation_required": True,
+        "en": {
+            "hazards": [
+                "Crushing or pinch-point injury from shifting heavy steel bundles",
+                "Suspended load drop due to sling, shackle, or crane failure",
+                "Sharp-edge hand lacerations and severe back/musculoskeletal strain",
+            ],
+            "preventive_controls": [
+                "Use a certified crane/hoist for heavy steel—inspect wire ropes, slings, and shackles before lifting.",
+                "Maintain a strict exclusion zone; never stand under or in the swing path of suspended loads.",
+                "Use two tag lines to guide steel bundles and wear cut-resistant gloves with steel-toe boots.",
+                "Stack unloaded steel on level timber dunnage with side chocks to prevent rolling.",
+            ],
+        },
+        "hi": {
+            "hazards": [
+                "भारी स्टील बंडल खिसकने से दबने या कुचलने की गंभीर चोट",
+                "स्लिंग, शैकल या क्रेन फेल होने से लटका हुआ भार नीचे गिरने का खतरा",
+                "तेज किनारों से हाथ कटने और कमर में गंभीर खिंचाव का जोखिम",
+            ],
+            "preventive_controls": [
+                "भारी स्टील उतारने के लिए प्रमाणित क्रेन/होइस्ट का उपयोग करें और स्लिंग व शैकल की पहले जांच करें।",
+                "लटके हुए लोड के नीचे या उसके घूमने के रास्ते में कभी न खड़े हों; क्षेत्र को बैरिकेड करें।",
+                "बंडल को नियंत्रित करने के लिए टैग-लाइन रस्सी का उपयोग करें तथा कट-रेजिस्टेंट दस्ताने और स्टील-टो बूट पहनें।",
+                "उतारे गए स्टील को समतल लकड़ी के ब्लॉक (dunnage) पर साइड स्टॉपर लगाकर रखें।",
+            ],
+        },
+        "hinglish": {
+            "hazards": [
+                "Heavy steel bundle khisakne se dabne ya crushing injury ka khatra",
+                "Sling, shackle ya crane failure se load neeche girne ka risk",
+                "Steel ke sharp edges se haath katne aur kamar mein chot ka khatra",
+            ],
+            "preventive_controls": [
+                "Heavy steel ke liye certified crane use karein aur lifting se pehle slings aur shackles check karein.",
+                "Suspended load ke neeche ya swing path mein kabhi na khade hon; zone barricade karein.",
+                "Bundle guide karne ke liye tag lines use karein aur cut-resistant gloves + steel-toe boots pehnein.",
+                "Unloaded steel ko level timber blocks par side chocks ke saath stack karein.",
+            ],
+        },
+    },
+    {
+        "keywords": ("excavation", "trench", "digging", "pit", "khudai", "खुदाई", "मिट्टी", "mitti", "soil"),
+        "risk_level": "CRITICAL",
+        "knowledge_reference": "IS 3764 / OSHA 1926.651",
+        "escalation_required": True,
+        "en": {
+            "hazards": [
+                "Trench wall collapse or soil cave-in",
+                "Underground utility strike (electric cables, gas, or water lines)",
+                "Workers or equipment falling into open excavation",
+            ],
+            "preventive_controls": [
+                "Install shoring, sloping, or trench boxes for excavations deeper than 1.5 meters.",
+                "Scan and mark underground utilities before any mechanical or manual digging.",
+                "Keep excavated soil and heavy machinery at least 1 meter back from the edge.",
+                "Provide rigid barricades, warning lights, and a safe ladder within 7.5 meters.",
+            ],
+        },
+        "hi": {
+            "hazards": [
+                "खुदाई की दीवार या मिट्टी धंसने (cave-in) का जानलेवा खतरा",
+                "भूमिगत बिजली केबल, गैस या पानी की पाइपलाइन कटने का जोखिम",
+                "खुले गड्ढे में कामगारों या मशीनों के गिरने का खतरा",
+            ],
+            "preventive_controls": [
+                "1.5 मीटर से अधिक गहरी खुदाई में शोरिंग, स्लोपिंग या ट्रेंच बॉक्स जरूर लगाएं।",
+                "खुदाई से पहले भूमिगत केबल और पाइपलाइन की जांच व मार्किंग करें।",
+                "निकाली गई मिट्टी और भारी मशीनों को गड्ढे के किनारे से कम से कम 1 मीटर दूर रखें।",
+                "मजबूत बैरिकेडिंग, चेतावनी लाइट और हर 7.5 मीटर पर सुरक्षित सीढ़ी की व्यवस्था करें।",
+            ],
+        },
+        "hinglish": {
+            "hazards": [
+                "Khudai ki deewar ya mitti dhasne (cave-in) ka khatra",
+                "Underground electric cable, gas ya water line katne ka risk",
+                "Open pit mein workers ya equipment girne ka khatra",
+            ],
+            "preventive_controls": [
+                "1.5 meter se zyada gehri khudai mein shoring, sloping ya trench box lagayein.",
+                "Digging se pehle underground cables aur pipes scan karke mark karein.",
+                "Khodi hui mitti aur machines ko edge se kam se kam 1 meter door rakhein.",
+                "Barricading, warning lights aur 7.5 meter ke andar safe ladder rakhein.",
+            ],
+        },
+    },
+    {
+        "keywords": ("weld", "welding", "cutting", "grinder", "grinding", "hot work", "cylinder", "gas", "spark", "वेल्डिंग"),
+        "risk_level": "HIGH",
+        "knowledge_reference": "IS 818 / OSHA 1926.352",
+        "escalation_required": False,
+        "en": {
+            "hazards": [
+                "Fire or explosion from sparks near flammable materials or gas cylinders",
+                "Arc eye (UV radiation), thermal burns, and flying metal/grinding particles",
+                "Toxic welding fume inhalation in poorly ventilated spaces",
+            ],
+            "preventive_controls": [
+                "Obtain a Hot Work Permit and keep a charged ABC fire extinguisher within 5 meters.",
+                "Wear an auto-darkening welding helmet, face shield, leather apron, and welding gloves.",
+                "Clear combustibles within 11 meters or cover them with fire-retardant blankets.",
+                "Chain gas cylinders upright with flashback arrestors fitted on regulators.",
+            ],
+        },
+        "hi": {
+            "hazards": [
+                "ज्वलनशील सामग्री या गैस सिलेंडर के पास चिंगारी से आग या विस्फोट का खतरा",
+                "आर्क लाइट से आंखों को नुकसान, जलने और उड़ते धातु के कणों से चोट",
+                "बंद जगह में जहरीले वेल्डिंग धुएं के सांस में जाने का जोखिम",
+            ],
+            "preventive_controls": [
+                "हॉट वर्क परमिट लें और 5 मीटर के भीतर भरा हुआ ABC फायर एक्सटिंग्विशर रखें।",
+                "ऑटो-डार्किंग वेल्डिंग हेलमेट, फेस शील्ड, लेदर एप्रन और वेल्डिंग दस्ताने पहनें।",
+                "11 मीटर के दायरे से ज्वलनशील सामान हटाएं या फायर ब्लैंकेट से ढकें।",
+                "गैस सिलेंडरों को सीधा चेन से बांधकर रखें और फ्लैशबैक अरेस्टर जरूर लगाएं।",
+            ],
+        },
+        "hinglish": {
+            "hazards": [
+                "Flammable saman ya gas cylinder ke paas sparks se aag/explosion ka khatra",
+                "Arc eye, burns aur udte hue metal particles se chot",
+                "Kam ventilation mein toxic welding fumes ka risk",
+            ],
+            "preventive_controls": [
+                "Hot Work Permit lein aur 5 meter ke andar ABC fire extinguisher rakhein.",
+                "Welding helmet, face shield, leather apron aur welding gloves pehnein.",
+                "11 meter ke andar se flammable material hatayein ya fire blanket se dhakein.",
+                "Gas cylinders ko seedha chain se baandhein aur flashback arrestor lagayein.",
+            ],
+        },
+    },
+    {
+        "keywords": ("concrete", "cement", "mixing", "pouring", "slab", "plaster", "masala", "मसाला", "सीमेंट"),
+        "risk_level": "MEDIUM",
+        "knowledge_reference": "IS 456 / OSHA 1926.701",
+        "escalation_required": False,
+        "en": {
+            "hazards": [
+                "Alkaline chemical burns and skin dermatitis from wet cement",
+                "Silica dust inhalation during dry cement handling",
+                "Formwork or centering collapse during concrete pouring",
+            ],
+            "preventive_controls": [
+                "Wear alkali-resistant rubber/nitrile gloves, waterproof gumboots, and splash goggles.",
+                "Use an N95 respirator when opening or mixing dry cement bags.",
+                "Inspect centering props, bracing, and base plates before starting the pour.",
+            ],
+        },
+        "hi": {
+            "hazards": [
+                "गीले सीमेंट से त्वचा में जलन और रासायनिक घाव (dermatitis) का खतरा",
+                "सूखा सीमेंट मिलाते समय सिलिका धूल सांस में जाने का जोखिम",
+                "कंक्रीट ढलाई के दौरान शटरिंग या सेंटरिंग गिरने का खतरा",
+            ],
+            "preventive_controls": [
+                "केमिकल-रेजिस्टेंट रबर दस्ताने, वाटरप्रूफ गमबूट और सेफ्टी गॉगल्स पहनें।",
+                "सूखे सीमेंट के बैग खोलते या मिलाते समय N95 मास्क का उपयोग करें।",
+                "ढलाई शुरू करने से पहले शटरिंग प्रॉप्स, ब्रेसिंग और बेस प्लेट की जांच करें।",
+            ],
+        },
+        "hinglish": {
+            "hazards": [
+                "Geele cement se skin burn aur allergy ka khatra",
+                "Dry cement mix karte waqt silica dust saans mein jaane ka risk",
+                "Slab pouring ke dauran centering/formwork girne ka khatra",
+            ],
+            "preventive_controls": [
+                "Rubber/nitrile gloves, waterproof gumboots aur safety goggles pehnein.",
+                "Dry cement mixing ke time N95 dust mask zaroor lagayein.",
+                "Pouring se pehle centering props aur bracing check karein.",
+            ],
+        },
+    },
+]
+
+_DEFAULT_RULE_PROFILE = {
+    "risk_level": "MEDIUM",
+    "knowledge_reference": "IS 12254 / General Site Safety Standard",
+    "escalation_required": False,
+    "en": {
+        "hazards": [
+            "Manual handling strain and struck-by site equipment hazards",
+            "Slip, trip, and fall hazards from uneven surfaces or debris",
+            "Falling debris or overhead tool hazards in active work zones",
+        ],
+        "preventive_controls": [
+            "Conduct a 2-minute pre-task toolbox talk with the crew before starting.",
+            "Wear mandatory PPE: IS-certified helmet, high-visibility vest, gloves, and steel-toe boots.",
+            "Keep walkways clear, barricade active work zones, and inspect tools before use.",
+        ],
+    },
+    "hi": {
+        "hazards": [
+            "भारी सामान उठाने से खिंचाव और साइट उपकरणों से टकराने का खतरा",
+            "असमान सतह या मलबे के कारण फिसलने और गिरने का जोखिम",
+            "सक्रिय कार्य क्षेत्र में ऊपर से सामग्री या औजार गिरने का खतरा",
+        ],
+        "preventive_controls": [
+            "काम शुरू करने से पहले टीम के साथ 2 मिनट का सेफ्टी टूलबॉक्स टॉक करें।",
+            "अनिवार्य पीपीई पहनें: IS-प्रमाणित हेलमेट, हाई-विजिबिलिटी जैकेट, दस्ताने और स्टील-टो बूट।",
+            "रास्ते साफ रखें, कार्य क्षेत्र को बैरिकेड करें और उपयोग से पहले औजारों की जांच करें।",
+        ],
+    },
+    "hinglish": {
+        "hazards": [
+            "Manual handling se strain aur site equipment se takrane ka khatra",
+            "Oonchi-neechi jagah ya malbe se slip aur trip hone ka risk",
+            "Active work zone mein upar se tools ya saman girne ka khatra",
+        ],
+        "preventive_controls": [
+            "Kaam shuru karne se pehle 2 minute ka toolbox talk karein.",
+            "Mandatory PPE pehnein: IS-certified helmet, reflective vest, gloves aur steel-toe boots.",
+            "Raaste saaf rakhein, zone barricade karein aur tools use se pehle check karein.",
+        ],
+    },
+}
+
+_PROFESSION_CONTROLS = {
+    "en": {
+        "supervisor": "Supervisor check: Verify Permit-to-Work (PTW) and brief the crew before work begins.",
+        "safety_officer": "Safety Officer check: Log hazard audit, verify PPE compliance, and enforce stop-work authority if controls are missing.",
+        "electrician": "Electrician role note: Confirm LOTO lock/tag ownership and test dead with a CAT III/IV meter.",
+        "scaffolder": "Scaffolder role note: Sign and attach the Green/Red scaffold inspection tag after erection.",
+        "rigger": "Rigger role note: Verify load weight against crane load chart and inspect sling angle before lift.",
+        "welder": "Welder role note: Confirm Hot Work Permit validity and fire-watch coverage for 30 minutes post-work.",
+        "mason": "Mason role note: Check scaffold plank load limit before stacking bricks or mortar.",
+        "worker": "Worker role note: Stop work immediately and notify your supervisor if any PPE or tool is damaged.",
+    },
+    "hi": {
+        "supervisor": "सुपरवाइजर जांच: काम शुरू करने से पहले परमिट-टू-वर्क (PTW) की पुष्टि करें और टीम को सुरक्षा निर्देश दें।",
+        "safety_officer": "सेफ्टी ऑफिसर जांच: खतरा ऑडिट दर्ज करें, पीपीई अनुपालन जांचें और सुरक्षा उपायों के बिना काम रोकें।",
+        "electrician": "इलेक्ट्रीशियन निर्देश: LOTO लॉक/टैग सुनिश्चित करें और CAT III/IV मीटर से सप्लाई बंद होने की जांच करें।",
+        "scaffolder": "मचान कारीगर निर्देश: मचान लगाने के बाद ग्रीन/रेड इंस्पेक्शन टैग पर हस्ताक्षर कर लगाएं।",
+        "rigger": "रिगर निर्देश: लिफ्ट से पहले क्रेन लोड चार्ट से वजन मिलाएं और स्लिंग एंगल की जांच करें।",
+        "welder": "वेल्डर निर्देश: हॉट वर्क परमिट की वैधता जांचें और काम के 30 मिनट बाद तक फायर-वॉच रखें।",
+        "mason": "राजमिस्त्री निर्देश: ईंट या मसाला रखने से पहले मचान के पटरे की भार क्षमता जांच लें।",
+        "worker": "कामगार निर्देश: यदि कोई पीपीई या औजार खराब हो तो तुरंत काम रोकें और सुपरवाइजर को बताएं।",
+    },
+    "hinglish": {
+        "supervisor": "Supervisor check: Kaam shuru hone se pehle Permit-to-Work (PTW) verify karein aur crew ko brief karein.",
+        "safety_officer": "Safety Officer check: Hazard audit log karein, PPE check karein aur control missing ho to kaam rokein.",
+        "electrician": "Electrician note: LOTO lock/tag confirm karein aur CAT III/IV meter se dead test karein.",
+        "scaffolder": "Scaffolder note: Erection ke baad Green/Red scaffold tag sign karke lagayein.",
+        "rigger": "Rigger note: Lift se pehle crane load chart aur sling angle check karein.",
+        "welder": "Welder note: Hot Work Permit check karein aur kaam ke 30 minute baad tak fire-watch rakhein.",
+        "mason": "Mason note: Eent ya masala rakhne se pehle scaffold plank ki load limit check karein.",
+        "worker": "Worker note: Agar koi PPE ya tool kharab ho to turant kaam rokein aur supervisor ko batayein.",
+    },
+}
+
+
+def evaluate_rule_fallback(raw_desc: str, profession: str, language: str):
+    lang_key, _ = _detect_reply_language(raw_desc, language)
+    locale = lang_key if lang_key in ("hi", "hinglish") else "en"
+    desc = raw_desc.lower()
+
+    profile = _DEFAULT_RULE_PROFILE
+    for candidate in _RULE_PROFILES:
+        if any(k in desc for k in candidate["keywords"]):
+            profile = candidate
+            break
+
+    localized = profile[locale]
+    controls = list(localized["preventive_controls"])
+    role_note = _PROFESSION_CONTROLS[locale].get(profession)
+    if role_note:
+        controls.append(role_note)
+
+    return {
+        "risk_level": profile["risk_level"],
+        "hazards": list(localized["hazards"]),
+        "preventive_controls": controls,
+        "knowledge_reference": profile["knowledge_reference"],
+        "escalation_required": profile["escalation_required"],
+        "source": "rule-fallback",
+    }
+
+
 class SafetyAPIHandler(BaseHTTPRequestHandler):
     def _send_json(self, status_code, payload):
         self.send_response(status_code)
@@ -279,138 +652,7 @@ class SafetyAPIHandler(BaseHTTPRequestHandler):
                 self._send_json(200, ai_result)
                 return
 
-            if any(k in desc for k in ("height", "drilling", "scaffolding", "ladder", "roof", "machan", "ऊंचाई", "मचान")):
-                result = {
-                    "risk_level": "CRITICAL",
-                    "hazards": [
-                        "Fall from height (> 2 meters)",
-                        "Unsecured platform or scaffolding instability",
-                        "Falling tools or materials onto workers below",
-                    ],
-                    "preventive_controls": [
-                        "Wear a full-body safety harness anchored to a certified structural lifeline.",
-                        "Verify the scaffolding tag is green and inspected within the last 24 hours.",
-                        "Install guardrails, mid-rails, and toe boards before work commences.",
-                        "Use tool lanyards and barricade the drop zone below.",
-                    ],
-                    "knowledge_reference": "IS 4912:1978 / OSHA 1926.501",
-                    "escalation_required": True,
-                }
-            elif any(k in desc for k in ("electrical", "wire", "power", "shock", "panel", "cable", "bijli", "बिजली", "करंट")):
-                result = {
-                    "risk_level": "CRITICAL",
-                    "hazards": [
-                        "Severe electrical shock or electrocution",
-                        "Arc flash and thermal burns",
-                        "Exposed live wire or wet-surface contact",
-                    ],
-                    "preventive_controls": [
-                        "Isolate power supply and apply Lockout/Tagout (LOTO) before starting.",
-                        "Verify zero voltage with a calibrated tester before touching conductors.",
-                        "Use 1000V insulated tools, dielectric gloves, and rubber-soled boots.",
-                        "Ensure ELCB/RCCB (30 mA) protection on all temporary site circuits.",
-                    ],
-                    "knowledge_reference": "IS 5216 / OSHA 1926.416",
-                    "escalation_required": True,
-                }
-            elif any(k in desc for k in ("steel", "unloading", "loading", "crane", "rigging", "lifting", "rebar", "sariya", "सरिया", "heavy", "truck", "load")):
-                result = {
-                    "risk_level": "HIGH",
-                    "hazards": [
-                        "Crushing or pinch-point injury from shifting heavy steel bundles",
-                        "Suspended load drop due to sling, shackle, or crane failure",
-                        "Sharp-edge hand lacerations and severe back/musculoskeletal strain",
-                    ],
-                    "preventive_controls": [
-                        "Use a certified crane/hoist for heavy steel—inspect wire ropes, slings, and shackles before lifting.",
-                        "Maintain a strict exclusion zone; never stand under or in the swing path of suspended loads.",
-                        "Use two tag lines to guide steel bundles and wear cut-resistant gloves with steel-toe boots.",
-                        "Stack unloaded steel on level timber dunnage with side chocks to prevent rolling.",
-                    ],
-                    "knowledge_reference": "IS 13367 / OSHA 1926.251 (Material Handling & Rigging)",
-                    "escalation_required": True,
-                }
-            elif any(k in desc for k in ("excavation", "trench", "digging", "pit", "khudai", "खुदाई", "mitti", "soil")):
-                result = {
-                    "risk_level": "CRITICAL",
-                    "hazards": [
-                        "Trench wall collapse or soil cave-in",
-                        "Underground utility strike (electric cables, gas, or water lines)",
-                        "Workers or equipment falling into open excavation",
-                    ],
-                    "preventive_controls": [
-                        "Install shoring, sloping, or trench boxes for excavations deeper than 1.5 meters.",
-                        "Scan and mark underground utilities before any mechanical or manual digging.",
-                        "Keep excavated soil and heavy machinery at least 1 meter back from the edge.",
-                        "Provide rigid barricades, warning lights, and a safe ladder within 7.5 meters.",
-                    ],
-                    "knowledge_reference": "IS 3764 / OSHA 1926.651",
-                    "escalation_required": True,
-                }
-            elif any(k in desc for k in ("weld", "welding", "cutting", "grinder", "grinding", "hot work", "cylinder", "gas", "spark", "वेल्डिंग")):
-                result = {
-                    "risk_level": "HIGH",
-                    "hazards": [
-                        "Fire or explosion from sparks near flammable materials or gas cylinders",
-                        "Arc eye (UV radiation), thermal burns, and flying metal/grinding particles",
-                        "Toxic welding fume inhalation in poorly ventilated spaces",
-                    ],
-                    "preventive_controls": [
-                        "Obtain a Hot Work Permit and keep a charged ABC fire extinguisher within 5 meters.",
-                        "Wear an auto-darkening welding helmet, face shield, leather apron, and welding gloves.",
-                        "Clear combustibles within 11 meters or cover them with fire-retardant blankets.",
-                        "Chain gas cylinders upright with flashback arrestors fitted on regulators.",
-                    ],
-                    "knowledge_reference": "IS 818 / OSHA 1926.352",
-                    "escalation_required": False,
-                }
-            elif any(k in desc for k in ("concrete", "cement", "mixing", "pouring", "slab", "plaster", "masala", "मसाला", "सीमेंट")):
-                result = {
-                    "risk_level": "MEDIUM",
-                    "hazards": [
-                        "Alkaline chemical burns and skin dermatitis from wet cement",
-                        "Silica dust inhalation during dry cement handling",
-                        "Formwork or centering collapse during concrete pouring",
-                    ],
-                    "preventive_controls": [
-                        "Wear alkali-resistant rubber/nitrile gloves, waterproof gumboots, and splash goggles.",
-                        "Use an N95 respirator when opening or mixing dry cement bags.",
-                        "Inspect centering props, bracing, and base plates before starting the pour.",
-                    ],
-                    "knowledge_reference": "IS 456 / OSHA 1926.701",
-                    "escalation_required": False,
-                }
-            else:
-                result = {
-                    "risk_level": "MEDIUM",
-                    "hazards": [
-                        "Manual handling strain and struck-by site equipment hazards",
-                        "Slip, trip, and fall hazards from uneven surfaces or debris",
-                        "Falling debris or overhead tool hazards in active work zones",
-                    ],
-                    "preventive_controls": [
-                        "Conduct a 2-minute pre-task toolbox talk with the crew before starting.",
-                        "Wear mandatory PPE: IS-certified helmet, high-visibility vest, gloves, and steel-toe boots.",
-                        "Keep walkways clear, barricade active work zones, and inspect tools before use.",
-                    ],
-                    "knowledge_reference": "IS 12254 / General Site Safety Standard",
-                    "escalation_required": False,
-                }
-
-            profession_controls = {
-                "supervisor": "Supervisor check: Verify Permit-to-Work (PTW) and brief the crew before work begins.",
-                "safety_officer": "Safety Officer check: Log hazard audit, verify PPE compliance, and enforce stop-work authority if controls are missing.",
-                "electrician": "Electrician role note: Confirm LOTO lock/tag ownership and test dead with a CAT III/IV meter.",
-                "scaffolder": "Scaffolder role note: Sign and attach the Green/Red scaffold inspection tag after erection.",
-                "rigger": "Rigger role note: Verify load weight against crane load chart and inspect sling angle before lift.",
-                "welder": "Welder role note: Confirm Hot Work Permit validity and fire-watch coverage for 30 minutes post-work.",
-                "mason": "Mason role note: Check scaffold plank load limit before stacking bricks or mortar.",
-                "worker": "Worker role note: Stop work immediately and notify your supervisor if any PPE or tool is damaged.",
-            }
-            if profession in profession_controls:
-                result["preventive_controls"].append(profession_controls[profession])
-            result["source"] = "rule-fallback"
-
+            result = evaluate_rule_fallback(raw_desc, profession, language)
             self._send_json(200, result)
         elif self.path == "/api/v1/checklists/toggle":
             data = self._read_json()

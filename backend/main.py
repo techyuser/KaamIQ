@@ -1,6 +1,7 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import json
 import os
+import re
 import urllib.request
 import urllib.error
 
@@ -78,25 +79,52 @@ CHECKLISTS = [
 ]
 
 
-def _build_ai_prompt(task_description: str, profession: str, language: str) -> str:
+_HINGLISH_MARKERS = {
+    "mujhe", "mera", "mere", "kya", "hai", "hain", "karna", "karne", "kaise",
+    "ka", "ki", "ke", "ko", "se", "par", "mein", "me", "aur", "ya", "nahi",
+    "chahiye", "hota", "hoti", "batao", "bataiye", "kaam", "sariya", "bijli",
+    "khudai", "machan", "utha", "utarna", "unloading", "lagana", "pehenna",
+}
+
+
+def _detect_reply_language(task_description: str, selected_language: str) -> tuple[str, str]:
+    """Return (lang_key, prompt_instruction) matching the user's input language."""
+    if re.search(r"[\u0900-\u097F]", task_description):
+        return "hi", "Hindi (Devanagari script only, simple and clear for site workers)"
+
+    sel = (selected_language or "").lower()
+    words = set(re.findall(r"[a-zA-Z]+", task_description.lower()))
+    is_hinglish_text = bool(words & _HINGLISH_MARKERS)
+
+    if sel == "hi-in":
+        return "hi", "Hindi (Devanagari script)"
+    if sel == "en-in":
+        return "en", "clear, simple English"
+    if sel == "hinglish":
+        if is_hinglish_text:
+            return "hinglish", "Hinglish (natural Hindi written in Roman/English script)"
+        return "en", "clear, simple English (since the user asked in English)"
+
     lang_map = {
-        "hinglish": "Hinglish (natural Hindi written in Roman/English script, easy for Indian construction workers)",
-        "hi-in": "Hindi (Devanagari script)",
-        "en-in": "clear, simple Indian English",
-        "mr-in": "Marathi",
-        "gu-in": "Gujarati",
-        "ta-in": "Tamil",
-        "te-in": "Telugu",
-        "bn-in": "Bengali",
-        "kn-in": "Kannada",
+        "mr-in": ("mr", "Marathi"),
+        "gu-in": ("gu", "Gujarati"),
+        "ta-in": ("ta", "Tamil"),
+        "te-in": ("te", "Telugu"),
+        "bn-in": ("bn", "Bengali"),
+        "kn-in": ("kn", "Kannada"),
     }
-    target_lang = lang_map.get((language or "").lower(), "clear English or Hinglish matching the user's query")
+    return lang_map.get(sel, ("en", "clear, simple English"))
+
+
+def _build_ai_prompt(task_description: str, profession: str, language: str) -> str:
+    _, target_lang = _detect_reply_language(task_description, language)
     role_text = profession or "construction worker"
     return (
         "You are KaamIQ, an expert Indian & international construction safety AI assistant (IS codes & OSHA).\n"
         f"User profession: {role_text}\n"
         f"Reply language: {target_lang}\n"
         f"Task / Question: {task_description}\n\n"
+        "IMPORTANT: Write ALL hazards and preventive_controls in the exact Reply language specified above.\n"
         "Respond ONLY with valid JSON matching this exact schema:\n"
         "{\n"
         '  "risk_level": "CRITICAL" | "HIGH" | "MEDIUM" | "LOW",\n'

@@ -25,7 +25,7 @@ const PROFESSIONS = [
 type ProfessionId = (typeof PROFESSIONS)[number]['id'];
 
 const DICTATION_LANGUAGES = [
-  { id: 'hinglish', code: 'en-IN', label: 'Hinglish (Hindi + English)' },
+  { id: 'hinglish', code: 'hi-IN', label: 'Hinglish (Hindi + English)' },
   { id: 'hi-IN', code: 'hi-IN', label: 'हिन्दी (Hindi)' },
   { id: 'en-IN', code: 'en-IN', label: 'English (India)' },
   { id: 'mr-IN', code: 'mr-IN', label: 'मराठी (Marathi)' },
@@ -172,7 +172,7 @@ export default function AppDashboard() {
 
     const selectedLangConfig = DICTATION_LANGUAGES.find(l => l.id === dictationLang);
     const recognition = new SpeechRecognitionClass();
-    recognition.lang = selectedLangConfig?.code ?? 'en-IN';
+    recognition.lang = selectedLangConfig?.code ?? 'hi-IN';
     recognition.interimResults = true;
     recognition.continuous = true;
 
@@ -181,8 +181,10 @@ export default function AppDashboard() {
 
     recognition.onresult = (event) => {
       const spoken = Array.from(event.results)
-        .map(result => result[0]?.transcript ?? '')
+        .map(result => result[0]?.transcript?.trim() ?? '')
+        .filter(Boolean)
         .join(' ')
+        .replace(/\s+/g, ' ')
         .trim();
       latestCombined = baseText && spoken ? `${baseText} ${spoken}` : spoken || baseText;
       if (target === 'chat') {

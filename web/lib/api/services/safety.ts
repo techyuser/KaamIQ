@@ -1,4 +1,4 @@
-import { FastApiConfig } from '../config';
+import { FastApiConfig, fetchWithTimeout } from '../config';
 
 export interface SafetyEvaluationResult {
   success: boolean;
@@ -13,13 +13,13 @@ export interface SafetyEvaluationResult {
 export class SafetyService {
   async evaluate(taskDescription: string, profession?: string, language?: string): Promise<SafetyEvaluationResult> {
     try {
-      const response = await fetch(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.assessments}/evaluate`, {
+      const response = await fetchWithTimeout(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.assessments}/evaluate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ task_description: taskDescription, profession, language }),
-      });
+      }, 15000);
 
       if (!response.ok) {
         throw new Error('Backend evaluation failed');

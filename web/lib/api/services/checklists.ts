@@ -1,4 +1,4 @@
-import { FastApiConfig } from '../config';
+import { FastApiConfig, fetchWithTimeout } from '../config';
 
 export interface ChecklistItemData {
   id: string;
@@ -10,12 +10,12 @@ export interface ChecklistItemData {
 export class ChecklistsService {
   async getChecklists(): Promise<ChecklistItemData[]> {
     try {
-      const response = await fetch(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.checklists}`, {
+      const response = await fetchWithTimeout(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.checklists}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
         },
-      });
+      }, 4000);
 
       if (!response.ok) {
         throw new Error('Failed to fetch checklists from backend');
@@ -41,13 +41,13 @@ export class ChecklistsService {
 
   async toggleChecklist(id: string, completed: boolean): Promise<{ success: boolean; id: string; completed: boolean }> {
     try {
-      const response = await fetch(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.checklists}/toggle`, {
+      const response = await fetchWithTimeout(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.checklists}/toggle`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ id, completed }),
-      });
+      }, 4000);
 
       if (!response.ok) {
         throw new Error('Failed to update checklist status');

@@ -1,4 +1,4 @@
-import { FastApiConfig } from '../config';
+import { FastApiConfig, fetchWithTimeout } from '../config';
 
 export interface HazardEntryData {
   id: string;
@@ -11,12 +11,12 @@ export interface HazardEntryData {
 export class HazardsService {
   async getHazards(): Promise<HazardEntryData[]> {
     try {
-      const response = await fetch(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.hazards}`, {
+      const response = await fetchWithTimeout(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.hazards}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
         },
-      });
+      }, 4000);
 
       if (!response.ok) {
         throw new Error('Failed to fetch hazards from backend');

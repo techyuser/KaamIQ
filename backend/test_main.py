@@ -4,7 +4,9 @@ import unittest
 import urllib.error
 import urllib.request
 from http.server import HTTPServer
+from unittest.mock import patch
 
+import main
 from main import SafetyAPIHandler
 
 
@@ -33,15 +35,34 @@ class TestKaamIQBackend(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
 
-    def test_read_root_and_api_v1(self):
-        for path in ("/", "/api/v1"):
+    def test_health_root_and_api_v1(self):
+        for path in ("/", "/health", "/api/v1"):
             status, data = self._get(path)
             self.assertEqual(status, 200)
             self.assertEqual(data["status"], "online")
             self.assertEqual(data["product"], "KaamIQ Safety Intelligence API")
+
+    def test_unknown_routes_return_404(self):
+        for method, path in (("GET", "/api/v1/does-not-exist"), ("POST", "/api/v1/unknown")):
+            req = urllib.request.Request(
+                f"{self.base_url}{path}",
+                data=b"{}" if method == "POST" else None,
+                method=method,
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(ctx.exception.code, 404)
+            ctx.exception.close()
+
+    def test_cors_preflight_headers(self):
+        req = urllib.request.Request(f"{self.base_url}/api/v1/assessments/evaluate", method="OPTIONS")
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.headers.get("Access-Control-Allow-Origin"), "*")
+            self.assertIn("POST", resp.headers.get("Access-Control-Allow-Methods", ""))
 
     def test_get_knowledge(self):
         status, data = self._get("/api/v1/knowledge")
@@ -67,23 +88,83 @@ class TestKaamIQBackend(unittest.TestCase):
         self.assertEqual(t_data["id"], "c1")
         self.assertTrue(t_data["completed"])
 
-    def test_evaluate_assessment_height_and_steel(self):
-        status, data = self._post(
-            "/api/v1/assessments/evaluate",
-            {"task_description": "Working at height on scaffolding", "profession": "scaffolder", "language": "en-IN"},
-        )
-        self.assertEqual(status, 200)
-        self.assertIn(data["risk_level"], ("CRITICAL", "HIGH", "MEDIUM", "LOW"))
-        self.assertGreater(len(data["hazards"]), 0)
-        self.assertGreater(len(data["preventive_controls"]), 0)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._post("/api/v1/checklists/toggle", {"id": "missing-id", "completed": True})
+        self.assertEqual(ctx.exception.code, 404)
+        ctx.exception.close()
 
-        status2, data2 = self._post(
+    @patch.object(main, "evaluate_with_ai", return_value=None)
+    def test_evaluate_categories_languages_and_professions(self, _mock_ai):
+        # 1. Hindi Devanagari electrical query -> Hindi reply
+        s1, d1 = self._post(
+            "/api/v1/assessments/evaluate",
+            {"task_description": "बिजली का काम करना है", "profession": "electrician", "language": "hinglish"},
+        )
+        self.assertEqual(s1, 200)
+        self.assertEqual(d1["risk_level"], "CRITICAL")
+        self.assertEqual(d1["source"], "rule-fallback")
+        self.assertTrue(any("बिजली" in h or "करंट" in h for h in d1["hazards"]))
+        self.assertTrue(any("इलेक्ट्रीशियन" in c for c in d1["preventive_controls"]))
+
+        # 2. Hinglish heavy steel unloading -> Hinglish reply + rigger note
+        s2, d2 = self._post(
             "/api/v1/assessments/evaluate",
             {"task_description": "mujhe heavy steel ka unloading karna hai", "profession": "rigger", "language": "hinglish"},
         )
-        self.assertEqual(status2, 200)
-        self.assertIn(data2["risk_level"], ("CRITICAL", "HIGH", "MEDIUM", "LOW"))
-        self.assertGreater(len(data2["preventive_controls"]), 0)
+        self.assertEqual(s2, 200)
+        self.assertEqual(d2["risk_level"], "HIGH")
+        self.assertTrue(any("Rigger note:" in c for c in d2["preventive_controls"]))
+
+        # 3. English scaffolding query -> English reply
+        s3, d3 = self._post(
+            "/api/v1/assessments/evaluate",
+            {"task_description": "Working at height on scaffolding", "profession": "scaffolder", "language": "hinglish"},
+        )
+        self.assertEqual(s3, 200)
+        self.assertEqual(d3["risk_level"], "CRITICAL")
+        self.assertTrue(any("Scaffolder role note:" in c for c in d3["preventive_controls"]))
+
+        # 4. Excavation, welding, concrete, and general fallback
+        for task, expected_risk in (
+            ("trench excavation 2m", "CRITICAL"),
+            ("arc welding on site", "HIGH"),
+            ("concrete slab pouring", "MEDIUM"),
+            ("general site housekeeping", "MEDIUM"),
+        ):
+            st, res = self._post("/api/v1/assessments/evaluate", {"task_description": task, "language": "en-IN"})
+            self.assertEqual(st, 200)
+            self.assertEqual(res["risk_level"], expected_risk)
+
+    @patch.object(main, "evaluate_with_ai")
+    def test_evaluate_prefers_ai_when_available(self, mock_ai):
+        mock_ai.return_value = {
+            "risk_level": "HIGH",
+            "hazards": ["AI detected hazard"],
+            "preventive_controls": ["AI control"],
+            "knowledge_reference": "IS 13367",
+            "escalation_required": True,
+            "source": "ai-gemini (gemini-3.5-flash-lite)",
+        }
+        status, data = self._post(
+            "/api/v1/assessments/evaluate",
+            {"task_description": "crane lift", "profession": "rigger", "language": "en-IN"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(data["source"], "ai-gemini (gemini-3.5-flash-lite)")
+        self.assertEqual(data["hazards"], ["AI detected hazard"])
+
+    def test_malformed_json_handled_gracefully(self):
+        req = urllib.request.Request(
+            f"{self.base_url}/api/v1/assessments/evaluate",
+            data=b"{bad json",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with patch.object(main, "evaluate_with_ai", return_value=None):
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(data["risk_level"], "MEDIUM")
 
 
 if __name__ == "__main__":

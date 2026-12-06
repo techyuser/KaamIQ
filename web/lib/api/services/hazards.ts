@@ -1,4 +1,4 @@
-import { FastApiConfig, fetchWithTimeout } from '../config';
+import { FastApiConfig, fetchWithTimeout } from '../config.ts';
 
 export interface HazardEntryData {
   id: string;

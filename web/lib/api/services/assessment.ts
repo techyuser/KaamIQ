@@ -1,4 +1,4 @@
-import { SafetyService } from './safety';
+import { SafetyService } from './safety.ts';
 
 export class AssessmentService {
   private safetyService = new SafetyService();

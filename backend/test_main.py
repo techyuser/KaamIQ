@@ -153,6 +153,24 @@ class TestKaamIQBackend(unittest.TestCase):
         self.assertEqual(data["source"], "ai-gemini (gemini-3.5-flash-lite)")
         self.assertEqual(data["hazards"], ["AI detected hazard"])
 
+    def test_security_headers_and_payload_limit(self):
+        with urllib.request.urlopen(f"{self.base_url}/health", timeout=5) as resp:
+            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(resp.headers.get("X-Frame-Options"), "DENY")
+            self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
+
+        oversized = json.dumps({"task_description": "x" * 70000}).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.base_url}/api/v1/assessments/evaluate",
+            data=oversized,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(req, timeout=5)
+        self.assertEqual(ctx.exception.code, 413)
+        ctx.exception.close()
+
     def test_malformed_json_handled_gracefully(self):
         req = urllib.request.Request(
             f"{self.base_url}/api/v1/assessments/evaluate",

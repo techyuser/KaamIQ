@@ -611,20 +611,35 @@ def evaluate_rule_fallback(raw_desc: str, profession: str, language: str):
     }
 
 
+MAX_BODY_BYTES = 65536
+
+
 class SafetyAPIHandler(BaseHTTPRequestHandler):
+    """Thread-safe HTTP handler for KaamIQ Safety Intelligence REST endpoints."""
+
     def _send_json(self, status_code, payload):
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(json.dumps(payload).encode("utf-8"))
 
     def _read_json(self):
-        content_length = int(self.headers.get("Content-Length", 0))
+        try:
+            content_length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            return {}
+        if content_length < 0 or content_length > MAX_BODY_BYTES:
+            return None
         body = self.rfile.read(content_length) if content_length > 0 else b"{}"
         try:
-            return json.loads(body.decode("utf-8") or "{}")
-        except json.JSONDecodeError:
+            parsed = json.loads(body.decode("utf-8") or "{}")
+            return parsed if isinstance(parsed, dict) else {}
+        except (json.JSONDecodeError, UnicodeDecodeError):
             return {}
 
     def do_GET(self):
@@ -642,10 +657,12 @@ class SafetyAPIHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/api/v1/assessments/evaluate":
             data = self._read_json()
-            raw_desc = data.get("task_description", "")
-            desc = raw_desc.lower()
-            profession = data.get("profession", "").lower()
-            language = data.get("language", "")
+            if data is None:
+                self._send_json(413, {"error": "Payload too large"})
+                return
+            raw_desc = str(data.get("task_description", ""))[:2000]
+            profession = str(data.get("profession", "")).lower()[:64]
+            language = str(data.get("language", ""))[:32]
 
             ai_result = evaluate_with_ai(raw_desc, profession, language)
             if ai_result and isinstance(ai_result.get("hazards"), list) and isinstance(ai_result.get("preventive_controls"), list):
@@ -656,6 +673,9 @@ class SafetyAPIHandler(BaseHTTPRequestHandler):
             self._send_json(200, result)
         elif self.path == "/api/v1/checklists/toggle":
             data = self._read_json()
+            if data is None:
+                self._send_json(413, {"error": "Payload too large"})
+                return
             item_id = data.get("id")
             completed = bool(data.get("completed"))
             for item in CHECKLISTS:

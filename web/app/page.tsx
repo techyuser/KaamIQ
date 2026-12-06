@@ -32,6 +32,12 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen selection:bg-vibe-amber/30">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-vibe-amber focus:text-black focus:font-bold focus:rounded-lg"
+      >
+        Skip to main content
+      </a>
       <AmbientBackdrop />
 
       {/* Navigation */}
@@ -84,6 +90,7 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero Section */}
+      <main id="main-content">
       <section className="pt-32 pb-20 px-6">
         <div className="max-w-7xl mx-auto text-center">
           <motion.div
@@ -250,6 +257,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
+      </main>
       <footer className="py-12 px-6 border-t border-white/5">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="flex items-center gap-2">
@@ -257,7 +265,7 @@ export default function LandingPage() {
             <span className="font-black tracking-tight text-lg">KaamIQ</span>
           </div>
           <p className="text-slate-500 text-sm">© 2026 KaamIQ. Built for PromptWars x UDTech India.</p>
-          <div className="flex gap-6">
+          <div className="flex gap-6" aria-hidden="true">
             <Globe className="w-5 h-5 text-slate-400 hover:text-white transition-colors" />
             <Smartphone className="w-5 h-5 text-slate-400 hover:text-white transition-colors" />
           </div>

@@ -55,11 +55,11 @@ export function SetupScreen({
           </p>
         </div>
 
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-vibe-amber">
+        <fieldset className="space-y-3">
+          <legend className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-vibe-amber mb-3">
             <Briefcase className="w-4 h-4" />
             1. Select Your Profession
-          </div>
+          </legend>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {PROFESSIONS.map(p => (
               <button
@@ -77,13 +77,13 @@ export function SetupScreen({
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-vibe-cyan">
+        <fieldset className="space-y-3">
+          <legend className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-vibe-cyan mb-3">
             <Languages className="w-4 h-4" />
             2. Select Your Language (Text &amp; Voice Dictation)
-          </div>
+          </legend>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {DICTATION_LANGUAGES.map(l => (
               <button
@@ -101,7 +101,7 @@ export function SetupScreen({
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         <button
           type="button"

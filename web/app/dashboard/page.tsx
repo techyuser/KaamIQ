@@ -191,6 +191,12 @@ export default function AppDashboard() {
 
   return (
     <div className="flex h-screen bg-[#0b0d14] text-slate-100 overflow-hidden font-sans">
+      <a
+        href="#dashboard-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-vibe-amber focus:text-black focus:font-bold focus:rounded-lg"
+      >
+        Skip to main content
+      </a>
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-[#121624] border-r border-white/5 flex flex-col transition-transform duration-300 md:relative md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -269,7 +275,7 @@ export default function AppDashboard() {
         </div>
       </aside>
 
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <main id="dashboard-main" className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <header className="h-16 border-b border-white/5 flex items-center justify-between px-6 bg-[#0b0d14]/80 backdrop-blur-xl z-20">
           <div className="flex items-center gap-4">
             <button

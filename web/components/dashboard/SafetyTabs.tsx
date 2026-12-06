@@ -149,25 +149,46 @@ export function KnowledgeView({
   );
 }
 
-export function SupervisorView() {
+export function SupervisorView({
+  completedChecklists,
+  totalChecklists,
+  hazardsCount,
+  assessmentsCount,
+}: {
+  completedChecklists: number;
+  totalChecklists: number;
+  hazardsCount: number;
+  assessmentsCount: number;
+}) {
+  const compliancePct =
+    totalChecklists > 0 ? Math.round((completedChecklists / totalChecklists) * 100) : 100;
+
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       <div className="vibe-glass p-8 rounded-[32px] border-vibe-amber/20">
         <h2 className="text-2xl font-black mb-2">Supervisor Site Overview</h2>
-        <p className="text-slate-400 text-sm mb-6">Real-time aggregate safety metrics across active construction zones.</p>
+        <p className="text-slate-400 text-sm mb-6">
+          Live safety metrics computed from active checklists, hazard profiles, and site assessments.
+        </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="p-6 rounded-2xl bg-vibe-surface border border-white/5">
-            <div className="text-3xl font-black text-vibe-emerald mb-1">98.2%</div>
-            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">PPE Compliance Score</div>
+            <div className="text-3xl font-black text-vibe-emerald mb-1">{compliancePct}%</div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+              Checklist Compliance ({completedChecklists}/{totalChecklists})
+            </div>
           </div>
           <div className="p-6 rounded-2xl bg-vibe-surface border border-white/5">
-            <div className="text-3xl font-black text-vibe-amber mb-1">0 Active</div>
-            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">Critical Safety Incidents</div>
+            <div className="text-3xl font-black text-vibe-amber mb-1">{hazardsCount} Profiles</div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+              Active Hazard Rules Monitored
+            </div>
           </div>
           <div className="p-6 rounded-2xl bg-vibe-surface border border-white/5">
-            <div className="text-3xl font-black text-vibe-cyan mb-1">14 Workers</div>
-            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">Active On-Site Today</div>
+            <div className="text-3xl font-black text-vibe-cyan mb-1">{assessmentsCount} Logged</div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+              Session Safety Evaluations
+            </div>
           </div>
         </div>
       </div>

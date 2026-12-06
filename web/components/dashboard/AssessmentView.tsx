@@ -89,6 +89,12 @@ export function AssessmentView({
             </span>
           </div>
 
+          {assessmentResult.escalationRequired && (
+            <div className="px-4 py-3 rounded-xl bg-vibe-rose/15 border border-vibe-rose/30 text-vibe-rose text-xs font-bold uppercase tracking-wide">
+              ⚠️ Stop-Work / Supervisor Escalation Required Before Starting
+            </div>
+          )}
+
           <div>
             <h3 className="text-lg font-bold text-white mb-3">Identified Hazards</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

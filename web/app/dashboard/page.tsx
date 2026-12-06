@@ -374,7 +374,14 @@ export default function AppDashboard() {
               onSearchChange={setKnowledgeSearch}
             />
           )}
-          {activeTab === 'supervisor' && <SupervisorView />}
+          {activeTab === 'supervisor' && (
+            <SupervisorView
+              completedChecklists={checklists.filter(c => c.completed).length}
+              totalChecklists={checklists.length}
+              hazardsCount={hazardsList.length}
+              assessmentsCount={chatMessages.filter(m => Boolean(m.evaluation)).length + (assessmentResult ? 1 : 0)}
+            />
+          )}
           {activeTab === 'settings' && <SettingsView />}
         </div>
       </main>

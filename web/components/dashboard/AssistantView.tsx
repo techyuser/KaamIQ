@@ -78,6 +78,12 @@ export function AssistantView({
                   </ul>
                 </div>
 
+                {msg.evaluation.escalationRequired && (
+                  <div className="px-3 py-2 rounded-xl bg-vibe-rose/15 border border-vibe-rose/30 text-vibe-rose text-xs font-bold uppercase tracking-wide">
+                    ⚠️ Stop-Work / Supervisor Escalation Required Before Starting
+                  </div>
+                )}
+
                 <div className="text-xs font-mono text-slate-400 pt-2 border-t border-white/5">
                   Standard Reference: {msg.evaluation.knowledgeRef}
                 </div>

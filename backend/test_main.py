@@ -171,6 +171,48 @@ class TestKaamIQBackend(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 413)
         ctx.exception.close()
 
+    def test_detect_reply_language_and_extract_json(self):
+        self.assertEqual(main._detect_reply_language("ऊंचाई पर काम", "en-IN")[0], "hi")
+        self.assertEqual(main._detect_reply_language("mujhe steel ka kaam karna hai", "hinglish")[0], "hinglish")
+        self.assertEqual(main._detect_reply_language("Scaffolding safety check", "hinglish")[0], "en")
+        self.assertEqual(main._detect_reply_language("Scaffolding safety check", "mr-IN")[0], "mr")
+
+        wrapped = '```json\n{"risk_level":"HIGH","hazards":["a"],"preventive_controls":["b"]}\n```'
+        parsed = main._extract_json(wrapped)
+        self.assertEqual(parsed["risk_level"], "HIGH")
+
+    def test_evaluate_with_ai_gemini_mock(self):
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return json.dumps({
+                    "candidates": [{
+                        "content": {
+                            "parts": [{
+                                "text": json.dumps({
+                                    "risk_level": "CRITICAL",
+                                    "hazards": ["Live wire"],
+                                    "preventive_controls": ["Apply LOTO"],
+                                    "knowledge_reference": "IS 5216",
+                                    "escalation_required": True,
+                                })
+                            }]
+                        }
+                    }]
+                }).encode("utf-8")
+
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}, clear=False):
+            with patch("urllib.request.urlopen", return_value=FakeResp()):
+                res = main.evaluate_with_ai("बिजली का काम", "electrician", "hi-IN")
+                self.assertIsNotNone(res)
+                self.assertEqual(res["risk_level"], "CRITICAL")
+                self.assertTrue(res["source"].startswith("ai-gemini"))
+
     def test_malformed_json_handled_gracefully(self):
         req = urllib.request.Request(
             f"{self.base_url}/api/v1/assessments/evaluate",

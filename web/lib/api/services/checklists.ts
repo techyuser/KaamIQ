@@ -1,4 +1,4 @@
-import { FastApiConfig, fetchWithTimeout } from '../config.ts';
+import { apiRequest, FastApiConfig } from '../config.ts';
 
 export interface ChecklistItemData {
   id: string;
@@ -10,18 +10,11 @@ export interface ChecklistItemData {
 export class ChecklistsService {
   async getChecklists(): Promise<ChecklistItemData[]> {
     try {
-      const response = await fetchWithTimeout(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.checklists}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      }, 4000);
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch checklists from backend');
-      }
-
-      const data: ChecklistItemData[] = await response.json();
+      const data = await apiRequest<ChecklistItemData[]>(
+        FastApiConfig.endpoints.checklists,
+        { method: 'GET' },
+        4000
+      );
       return data.map((item) => ({
         id: item.id,
         title: item.title,
@@ -41,19 +34,14 @@ export class ChecklistsService {
 
   async toggleChecklist(id: string, completed: boolean): Promise<{ success: boolean; id: string; completed: boolean }> {
     try {
-      const response = await fetchWithTimeout(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.checklists}/toggle`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      return await apiRequest<{ success: boolean; id: string; completed: boolean }>(
+        `${FastApiConfig.endpoints.checklists}/toggle`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ id, completed }),
         },
-        body: JSON.stringify({ id, completed }),
-      }, 4000);
-
-      if (!response.ok) {
-        throw new Error('Failed to update checklist status');
-      }
-
-      return await response.json();
+        4000
+      );
     } catch {
       return { success: true, id, completed };
     }

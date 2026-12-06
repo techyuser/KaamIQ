@@ -28,3 +28,28 @@ export async function fetchWithTimeout(
     clearTimeout(timer);
   }
 }
+
+/** Performs a typed JSON API request against the KaamIQ backend with timeout protection. */
+export async function apiRequest<T>(
+  endpointPath: string,
+  options: RequestInit = {},
+  timeoutMs = 5000
+): Promise<T> {
+  const response = await fetchWithTimeout(
+    `${FastApiConfig.baseUrl}${endpointPath}`,
+    {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    },
+    timeoutMs
+  );
+
+  if (!response.ok) {
+    throw new Error(`API request failed (${response.status})`);
+  }
+
+  return (await response.json()) as T;
+}

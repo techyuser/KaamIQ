@@ -1,4 +1,4 @@
-import { FastApiConfig, fetchWithTimeout } from '../config.ts';
+import { apiRequest, FastApiConfig } from '../config.ts';
 
 export interface KnowledgeEntryData {
   id: string;
@@ -13,18 +13,11 @@ export interface KnowledgeEntryData {
 export class KnowledgeService {
   async getKnowledge(): Promise<KnowledgeEntryData[]> {
     try {
-      const response = await fetchWithTimeout(`${FastApiConfig.baseUrl}${FastApiConfig.endpoints.knowledge}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      }, 4000);
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch knowledge base from backend');
-      }
-
-      const data: KnowledgeEntryData[] = await response.json();
+      const data = await apiRequest<KnowledgeEntryData[]>(
+        FastApiConfig.endpoints.knowledge,
+        { method: 'GET' },
+        4000
+      );
       return data.map((item) => ({
         id: item.id,
         category: item.category,

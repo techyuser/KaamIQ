@@ -677,6 +677,20 @@ class SafetyAPIHandler(BaseHTTPRequestHandler):
         except (json.JSONDecodeError, UnicodeDecodeError):
             return {}
 
+    def do_HEAD(self):
+        if self.path in ("/", "/health", "/api/v1"):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+        else:
+            self.send_response(404)
+            self.end_headers()
+
     def do_GET(self):
         if self.path in ("/", "/health", "/api/v1"):
             self._send_json(200, {"status": "online", "product": "KaamIQ Safety Intelligence API", "version": "1.0.0"})

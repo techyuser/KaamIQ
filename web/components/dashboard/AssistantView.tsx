@@ -117,6 +117,23 @@ export function AssistantView({
         </div>
       )}
 
+      <div className="flex flex-wrap gap-2 mb-3" aria-label="Quick safety scenarios">
+        {[
+          'Scaffolding safety check',
+          'mujhe heavy steel ka unloading karna hai',
+          'बिजली का काम करना है',
+        ].map(sample => (
+          <button
+            key={sample}
+            type="button"
+            onClick={() => onInputChange(sample)}
+            className="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 hover:text-white transition-colors"
+          >
+            {sample}
+          </button>
+        ))}
+      </div>
+
       <form onSubmit={onSubmit} className="flex gap-3">
         <input
           type="text"

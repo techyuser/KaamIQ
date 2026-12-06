@@ -2,6 +2,11 @@
 
 **Built for PromptWars × UDTech India 2026**
 
+- **Live Web App:** https://kaamiq-web-production.up.railway.app
+- **Live Safety API:** https://kaamiq-api-production.up.railway.app/health
+- **Quality & Audit Report:** [docs/QUALITY_REPORT.md](docs/QUALITY_REPORT.md)
+- **Submission Guide:** [SUBMISSION.md](SUBMISSION.md)
+
 KaamIQ brings real-time, **AI-powered construction safety intelligence** to frontline workers, riggers, electricians, scaffolders, and site supervisors across India—designed for **multilingual voice/text interaction** (Hinglish, Hindi, English, and regional Indian languages) and **offline-first resilience** on remote job sites.
 
 ---

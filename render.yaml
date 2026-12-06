@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: kaamiq-api
+    runtime: python
+    rootDir: backend
+    buildCommand: ""
+    startCommand: python3 main.py
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

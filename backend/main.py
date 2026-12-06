@@ -1,4 +1,4 @@
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import json
 import os
 import re
@@ -628,7 +628,7 @@ class SafetyAPIHandler(BaseHTTPRequestHandler):
             return {}
 
     def do_GET(self):
-        if self.path in ("/", "/api/v1"):
+        if self.path in ("/", "/health", "/api/v1"):
             self._send_json(200, {"status": "online", "product": "KaamIQ Safety Intelligence API", "version": "1.0.0"})
         elif self.path == "/api/v1/knowledge":
             self._send_json(200, KNOWLEDGE_BASE)
@@ -676,6 +676,7 @@ class SafetyAPIHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = HTTPServer(("0.0.0.0", 8000), SafetyAPIHandler)
-    print("KaamIQ Lightweight API Server running on port 8000...")
+    port = int(os.environ.get("PORT", "8000"))
+    server = ThreadingHTTPServer(("0.0.0.0", port), SafetyAPIHandler)
+    print(f"KaamIQ Lightweight API Server running on port {port}...")
     server.serve_forever()

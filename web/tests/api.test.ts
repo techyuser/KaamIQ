@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { FastApiConfig, fetchWithTimeout } from '../lib/api/config.ts';
+import { apiRequest, FastApiConfig, fetchWithTimeout } from '../lib/api/config.ts';
 import { AssessmentService } from '../lib/api/services/assessment.ts';
 import { ChecklistsService } from '../lib/api/services/checklists.ts';
 import { HazardsService } from '../lib/api/services/hazards.ts';
@@ -119,6 +119,18 @@ describe('KaamIQ API Services & Offline Fallbacks', () => {
         const toggled = await checklistsSvc.toggleChecklist('c1', true);
         assert.equal(toggled.success, true);
         assert.equal(toggled.completed, true);
+      }
+    );
+  });
+
+  it('apiRequest throws on non-OK HTTP responses', async () => {
+    await withMockFetch(
+      (async () => new Response('Server Error', { status: 500 })) as typeof fetch,
+      async () => {
+        await assert.rejects(
+          () => apiRequest('/api/v1/knowledge', { method: 'GET' }, 1000),
+          /API request failed \(500\)/
+        );
       }
     );
   });
